@@ -22,7 +22,6 @@ from .prompts import (
     SYSTEM_PROMPT_OPENAI,
     SYSTEM_PROMPT_GEMINI,
     SYSTEM_PROMPT_GROQ,
-    SELF_INTRODUCTION_PROMPT
 )
 
 # Load environment variables from .env file
