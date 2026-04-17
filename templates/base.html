@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Chatbot{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, black 0%, #1a1a2e 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidenav Styles */
+        .sidenav {
+            width: 280px;
+            background: #0d1117;
+            border-right: 1px solid #2d3748;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+            overflow-y: auto;
+            box-shadow: 2px 0 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidenav.collapsed {
+            width: 0;
+            overflow: hidden;
+        }
+
+        .sidenav-header {
+            padding: 20px;
+            border-bottom: 1px solid #2d3748;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidenav-title {
+            color: #e0e7ff;
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: #a0aec0;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn:hover {
+            background: #2d3748;
+            color: #e0e7ff;
+        }
+
+        .new-chat-btn {
+            margin: 16px;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .new-chat-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 0;
+        }
+
+        .history-label {
+            padding: 12px 16px;
+            color: #718096;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .chat-item {
+            padding: 12px 16px;
+            color: #a0aec0;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-left: 3px solid transparent;
+            position: relative;
+        }
+
+        .chat-item:hover {
+            background: #1a202c;
+            color: #e0e7ff;
+        }
+
+        .chat-item.active {
+            background: rgba(102, 126, 234, 0.15);
+            color: #667eea;
+            border-left-color: #667eea;
+        }
+
+        .chat-item-text {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 14px;
+        }
+
+        .chat-item-time {
+            font-size: 12px;
+            color: #718096;
+            white-space: nowrap;
+        }
+
+        .delete-chat-btn {
+            background: none;
+            border: none;
+            color: #718096;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+
+        .chat-item:hover .delete-chat-btn {
+            opacity: 1;
+        }
+
+        .delete-chat-btn:hover {
+            background: #e53e3e;
+            color: white;
+        }
+
+        /* Scrollbar Styling */
+        .sidenav::-webkit-scrollbar,
+        .chat-history::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidenav::-webkit-scrollbar-thumb,
+        .chat-history::-webkit-scrollbar-thumb {
+            background: #4a5568;
+            border-radius: 10px;
+        }
+
+        .sidenav::-webkit-scrollbar-track,
+        .chat-history::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .content-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 20px;
+            border-bottom: 1px solid #2d3748;
+        }
+
+        .menu-toggle {
+            background: none;
+            border: none;
+            color: #a0aec0;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            display: none;
+        }
+
+        .menu-toggle:hover {
+            background: #2d3748;
+            color: #e0e7ff;
+        }
+
+        .page-title {
+            color: #e0e7ff;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidenav {
+                position: absolute;
+                left: 0;
+                top: 0;
+                height: 100vh;
+                z-index: 1000;
+            }
+
+            .sidenav.collapsed {
+                transform: translateX(-100%);
+            }
+
+            .menu-toggle {
+                display: flex;
+            }
+
+            .container {
+                flex-direction: column;
+            }
+
+            .main-content {
+                width: 100%;
+            }
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #718096;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            color: #4a5568;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<div class="container">
+    <!-- Sidenav -->
+    <div class="sidenav" id="sidenav">
+        <div class="sidenav-header">
+            <div class="sidenav-title">
+                <i class="fas fa-comments"></i>
+                Chats
+            </div>
+            <button class="toggle-btn" id="collapse-btn" title="Collapse">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+        </div>
+
+        <button class="new-chat-btn" id="new-chat-btn">
+            <i class="fas fa-plus"></i>
+            New Chat
+        </button>
+
+        <div class="chat-history" id="chat-history">
+            <!-- Chat history items will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="content-header">
+            <button class="menu-toggle" id="menu-toggle" title="Toggle Sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="page-title" id="page-title">New Chat</div>
+        </div>
+
+        <div class="content-area" id="content-area">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // Sidenav Toggle
+    const sidenav = document.getElementById('sidenav');
+    const collapseBtn = document.getElementById('collapse-btn');
+    const menuToggle = document.getElementById('menu-toggle');
+    const newChatBtn = document.getElementById('new-chat-btn');
+    const chatHistory = document.getElementById('chat-history');
+    const pageTitle = document.getElementById('page-title');
+
+    let isSidenavOpen = true;
+
+    collapseBtn.addEventListener('click', () => {
+        sidenav.classList.toggle('collapsed');
+        isSidenavOpen = !isSidenavOpen;
+        collapseBtn.innerHTML = isSidenavOpen ? '<i class="fas fa-chevron-left"></i>' : '<i class="fas fa-chevron-right"></i>';
+    });
+
+    menuToggle.addEventListener('click', () => {
+        sidenav.classList.toggle('collapsed');
+        isSidenavOpen = !isSidenavOpen;
+    });
+
+    // Load Chat History
+    async function loadChatHistory() {
+        try {
+            const response = await fetch('/api/chats/');
+            const chats = await response.json();
+            chatHistory.innerHTML = '';
+
+            if (chats.length === 0) {
+                chatHistory.innerHTML = '<div class="history-label">No chats yet</div>';
+                return;
+            }
+
+            chatHistory.innerHTML = '<div class="history-label">History</div>';
+
+            // Get current chat ID from URL to mark active item
+            const currentPath = window.location.pathname;
+            const pathParts = currentPath.split('/');
+            const currentChatId = (pathParts[1] === 'chat' && pathParts[2]) ? parseInt(pathParts[2]) : null;
+
+            chats.forEach(chat => {
+                const isActive = currentChatId === chat.id;
+                const chatItem = document.createElement('div');
+                chatItem.className = `chat-item${isActive ? ' active' : ''}`;
+                chatItem.innerHTML = `
+                    <div class="chat-item-text" title="${chat.title}">${chat.title}</div>
+                    <button class="delete-chat-btn" onclick="deleteChat(event, ${chat.id})" title="Delete">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                chatItem.addEventListener('click', (e) => {
+                    if (!e.target.closest('.delete-chat-btn')) {
+                        navigateToChat(chat.id);
+                    }
+                });
+                chatHistory.appendChild(chatItem);
+            });
+
+            // Update page title if on a chat page
+            if (currentChatId) {
+                const activeChat = chats.find(c => c.id === currentChatId);
+                if (activeChat) {
+                    pageTitle.textContent = activeChat.title;
+                }
+            }
+
+        } catch (error) {
+            console.error('Error loading chat history:', error);
+        }
+    }
+
+    // Create New Chat
+    newChatBtn.addEventListener('click', async () => {
+        try {
+            const response = await fetch('/api/chats/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ title: 'New Chat' })
+            });
+            const chat = await response.json();
+            navigateToChat(chat.id);
+        } catch (error) {
+            console.error('Error creating chat:', error);
+        }
+    });
+
+    // Navigate to Chat — only redirects if not already on that page
+    function navigateToChat(chatId) {
+        const currentPath = window.location.pathname;
+        const targetPath = `/chat/${chatId}/`;
+
+        // Already on this chat's page — do nothing
+        if (currentPath === targetPath) return;
+
+        window.location.href = targetPath;
+    }
+
+    // Delete Chat
+    async function deleteChat(event, chatId) {
+        event.stopPropagation();
+        if (confirm('Are you sure you want to delete this chat?')) {
+            try {
+                await fetch(`/api/chats/${chatId}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                });
+
+                // If we deleted the currently open chat, go to root
+                const currentPath = window.location.pathname;
+                if (currentPath === `/chat/${chatId}/`) {
+                    window.location.href = '/';
+                } else {
+                    loadChatHistory();
+                }
+            } catch (error) {
+                console.error('Error deleting chat:', error);
+            }
+        }
+    }
+
+    // Get CSRF Token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Load chat history once on page load — no loop, no recursion
+    document.addEventListener('DOMContentLoaded', loadChatHistory);
+</script>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>
