@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}AI Chatbot{% endblock %}</title>
+    <title>{% block title %}RAG AI Studio{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -20,316 +22,79 @@
             height: 100vh;
             overflow: hidden;
         }
-
-        .container {
-            display: flex;
+        /* Remove default Tailwind container margins */
+        .full-container {
+            width: 100%;
             height: 100vh;
-        }
-
-        /* Sidenav Styles */
-        .sidenav {
-            width: 280px;
-            background: #0d1117;
-            border-right: 1px solid #2d3748;
             display: flex;
-            flex-direction: column;
-            transition: all 0.3s ease;
-            overflow-y: auto;
-            box-shadow: 2px 0 15px rgba(0, 0, 0, 0.3);
-        }
-
-        .sidenav.collapsed {
-            width: 0;
-            overflow: hidden;
-        }
-
-        .sidenav-header {
-            padding: 20px;
-            border-bottom: 1px solid #2d3748;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .sidenav-title {
-            color: #e0e7ff;
-            font-size: 18px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .toggle-btn {
-            background: none;
-            border: none;
-            color: #a0aec0;
-            font-size: 20px;
-            cursor: pointer;
-            padding: 5px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 6px;
-            transition: all 0.2s;
-        }
-
-        .toggle-btn:hover {
-            background: #2d3748;
-            color: #e0e7ff;
-        }
-
-        .new-chat-btn {
-            margin: 16px;
-            padding: 12px 16px;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: all 0.3s;
-        }
-
-        .new-chat-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        .chat-history {
-            flex: 1;
-            overflow-y: auto;
-            padding: 12px 0;
-        }
-
-        .history-label {
-            padding: 12px 16px;
-            color: #718096;
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .chat-item {
-            padding: 12px 16px;
-            color: #a0aec0;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            border-left: 3px solid transparent;
-            position: relative;
-        }
-
-        .chat-item:hover {
-            background: #1a202c;
-            color: #e0e7ff;
-        }
-
-        .chat-item.active {
-            background: rgba(102, 126, 234, 0.15);
-            color: #667eea;
-            border-left-color: #667eea;
-        }
-
-        .chat-item-text {
-            flex: 1;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-size: 14px;
-        }
-
-        .chat-item-time {
-            font-size: 12px;
-            color: #718096;
-            white-space: nowrap;
-        }
-
-        .delete-chat-btn {
-            background: none;
-            border: none;
-            color: #718096;
-            font-size: 16px;
-            cursor: pointer;
-            padding: 4px 8px;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            transition: all 0.2s;
-        }
-
-        .chat-item:hover .delete-chat-btn {
-            opacity: 1;
-        }
-
-        .delete-chat-btn:hover {
-            background: #e53e3e;
-            color: white;
-        }
-
-        /* Scrollbar Styling */
-        .sidenav::-webkit-scrollbar,
-        .chat-history::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .sidenav::-webkit-scrollbar-thumb,
-        .chat-history::-webkit-scrollbar-thumb {
-            background: #4a5568;
-            border-radius: 10px;
-        }
-
-        .sidenav::-webkit-scrollbar-track,
-        .chat-history::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        /* Main Content */
-        .main-content {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-
-        .content-header {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 16px 20px;
-            border-bottom: 1px solid #2d3748;
-        }
-
-        .menu-toggle {
-            background: none;
-            border: none;
-            color: #a0aec0;
-            font-size: 22px;
-            cursor: pointer;
-            padding: 6px;
-            border-radius: 6px;
-            transition: all 0.2s;
-            display: none;
-        }
-
-        .menu-toggle:hover {
-            background: #2d3748;
-            color: #e0e7ff;
-        }
-
-        .page-title {
-            color: #e0e7ff;
-            font-size: 18px;
-            font-weight: 600;
-        }
-
-        .content-area {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .sidenav {
-                position: absolute;
-                left: 0;
-                top: 0;
-                height: 100vh;
-                z-index: 1000;
-            }
-
-            .sidenav.collapsed {
-                transform: translateX(-100%);
-            }
-
-            .menu-toggle {
-                display: flex;
-            }
-
-            .container {
-                flex-direction: column;
-            }
-
-            .main-content {
-                width: 100%;
-            }
-        }
-
-        /* Empty State */
-        .empty-state {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100%;
-            color: #718096;
-        }
-
-        .empty-state-icon {
-            font-size: 48px;
-            margin-bottom: 16px;
-            color: #4a5568;
-        }
-
-        .empty-state-text {
-            font-size: 16px;
-            margin-bottom: 24px;
-            text-align: center;
         }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body class="bg-gray-950 text-white">
 
-<div class="container">
+<!-- NAVBAR -->
+<nav class="flex justify-between items-center px-10 py-5 border-b border-gray-800 backdrop-blur-lg bg-gray-950/70 sticky top-0 z-50">
+    <h1 class="text-2xl font-bold text-blue-400">RAG AI Studio</h1>
+
+    <div class="space-x-8 text-gray-300 hidden md:block">
+        {% if user.is_authenticated %}
+            <a href="{% url 'chat_page' chat_id=1 %}" class="hover:text-white">Chatbot</a>
+            <form method="post" action="{% url 'logout' %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" 
+                    class="hover:text-white transition-colors hover:bg-white/10 px-4 py-2 rounded-xl text-sm font-medium">
+                Logout
+            </button>
+        </form>
+        {% else %}
+            <a href="{% url 'login' %}" class="hover:text-white">Login</a>
+            <a href="{% url 'signup' %}" class="hover:text-white">Get Started</a>
+        {% endif %}
+    </div>
+</nav>
+
+<div class="full-container">
     <!-- Sidenav -->
-    <div class="sidenav" id="sidenav">
-        <div class="sidenav-header">
-            <div class="sidenav-title">
+    {% if user.is_authenticated and request.path == '/chatbot/' %}
+    <div class="sidenav w-72 bg-gray-900 border-r border-gray-700 flex flex-col overflow-y-auto shadow-lg" id="sidenav">
+        <div class="sidenav-header p-5 border-b border-gray-700 flex items-center justify-between">
+            <div class="sidenav-title text-gray-200 text-lg font-semibold flex items-center gap-2">
                 <i class="fas fa-comments"></i>
                 Chats
             </div>
-            <button class="toggle-btn" id="collapse-btn" title="Collapse">
+            <button class="toggle-btn bg-transparent border-none text-gray-400 text-lg cursor-pointer p-1 flex items-center justify-center rounded-md hover:bg-gray-700 hover:text-gray-200" id="collapse-btn" title="Collapse">
                 <i class="fas fa-chevron-left"></i>
             </button>
         </div>
 
-        <button class="new-chat-btn" id="new-chat-btn">
+        <button class="new-chat-btn m-4 p-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 hover:translate-y-[-2px] hover:shadow-lg" id="new-chat-btn">
             <i class="fas fa-plus"></i>
             New Chat
         </button>
 
-        <div class="chat-history" id="chat-history">
+        <div class="chat-history flex-1 overflow-y-auto py-3" id="chat-history">
             <!-- Chat history items will be loaded here -->
         </div>
     </div>
-
+    {%endif%}
     <!-- Main Content -->
-    <div class="main-content">
-        <div class="content-header">
-            <button class="menu-toggle" id="menu-toggle" title="Toggle Sidebar">
-                <i class="fas fa-bars"></i>
-            </button>
-            <div class="page-title" id="page-title">New Chat</div>
-        </div>
+    <div class="main-content flex-1 flex flex-col relative overflow-auto">
+        <button class="reopen-sidebar-btn hidden absolute top-5 left-2 bg-gray-700 text-gray-200 border-none rounded-md p-2 cursor-pointer hover:bg-gray-600" onclick="toggleSidebar()">
+            <i class="fa fa-bars"></i>
+        </button>
+        <button class="menu-toggle hidden bg-transparent border-none text-gray-400 text-xl cursor-pointer p-1 rounded-md hover:bg-gray-700 hover:text-gray-200" id="menu-toggle" title="Toggle Sidebar">
+            <i class="fas fa-bars"></i>
+        </button>
 
-        <div class="content-area" id="content-area">
+        <div class="content-area flex-1 overflow-y-auto p-5" id="content-area">
             {% block content %}{% endblock %}
         </div>
     </div>
 </div>
+
+<!-- FOOTER -->
+{% include "footer.html" %}
 
 <script>
     // Sidenav Toggle
@@ -356,7 +121,7 @@
     // Load Chat History
     async function loadChatHistory() {
         try {
-            const response = await fetch('/api/chats/');
+            const response = await fetch('/chatbot/api/chats/');
             const chats = await response.json();
             chatHistory.innerHTML = '';
 
@@ -406,7 +171,7 @@
     // Create New Chat
     newChatBtn.addEventListener('click', async () => {
         try {
-            const response = await fetch('/api/chats/', {
+            const response = await fetch('/chatbot/api/chats/', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -424,7 +189,7 @@
     // Navigate to Chat — only redirects if not already on that page
     function navigateToChat(chatId) {
         const currentPath = window.location.pathname;
-        const targetPath = `/chat/${chatId}/`;
+        const targetPath = `/chatbot/chat/${chatId}/`;
 
         // Already on this chat's page — do nothing
         if (currentPath === targetPath) return;
@@ -437,7 +202,7 @@
         event.stopPropagation();
         if (confirm('Are you sure you want to delete this chat?')) {
             try {
-                await fetch(`/api/chats/${chatId}/`, {
+                await fetch(`/chatbot/api/chats/${chatId}/`, {
                     method: 'DELETE',
                     headers: {
                         'X-CSRFToken': getCookie('csrftoken')
@@ -446,7 +211,7 @@
 
                 // If we deleted the currently open chat, go to root
                 const currentPath = window.location.pathname;
-                if (currentPath === `/chat/${chatId}/`) {
+                if (currentPath === `/chatbot/chat/${chatId}/`) {
                     window.location.href = '/';
                 } else {
                     loadChatHistory();
@@ -475,6 +240,12 @@
 
     // Load chat history once on page load — no loop, no recursion
     document.addEventListener('DOMContentLoaded', loadChatHistory);
+
+    // Sidebar toggle function
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidenav');
+        sidebar.classList.toggle('collapsed');
+    }
 </script>
 
 {% block extra_js %}{% endblock %}

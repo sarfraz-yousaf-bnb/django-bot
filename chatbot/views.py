@@ -23,6 +23,7 @@ from .prompts import (
     SYSTEM_PROMPT_GEMINI,
     SYSTEM_PROMPT_GROQ,
 )
+from django.contrib.auth.decorators import login_required
 
 # Load environment variables from .env file
 load_dotenv()
@@ -41,6 +42,7 @@ genai.configure(api_key=GEMINI_API_KEY)
 # ------------------------
 # UI PAGE
 # ------------------------
+@login_required
 def index(request, chat_id=None):
     return render(request, "chat/index.html", {
         "chat_id": chat_id
@@ -175,3 +177,27 @@ def send_message(request, chat_id):
         "reply": bot_reply,
         "chat_id": chat.id
     })
+
+def get_chat_messages(chat):
+    """
+    Helper function to retrieve chat messages as a list of dictionaries.
+    """
+    return [
+        {
+            "id": m.id,
+            "sender": m.sender,
+            "content": m.content,
+            "model_type": m.model_type,
+        }
+        for m in chat.messages.all()
+    ]
+
+def create_chat_response(chat):
+    """
+    Helper function to create a JSON response for a chat object.
+    """
+    return {
+        "id": chat.id,
+        "title": chat.title,
+        "updated_at": chat.updated_at.isoformat(),
+    }

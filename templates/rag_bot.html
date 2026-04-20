@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}RAG Bot{% endblock %}
+
+{% block extra_css %}
+<style>
+    .fade-in {
+        animation: fadeIn 0.5s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto py-10">
+    <h1 class="text-3xl font-bold text-center mb-6">RAG Bot</h1>
+
+    <!-- File Upload Section -->
+    <div class="flex justify-start mb-6">
+        <button id="upload-button" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600">Upload Files</button>
+    </div>
+
+    <!-- File Upload Modal -->
+    <div id="upload-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96">
+            <h2 class="text-lg font-bold text-white mb-4">Upload Files</h2>
+            <form method="post" enctype="multipart/form-data" action="{% url 'upload_files' %}">
+                {% csrf_token %}
+                <input type="file" name="file" id="file" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" multiple required>
+                <div class="mt-4 flex justify-end gap-2">
+                    <button type="button" id="close-modal" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700">Cancel</button>
+                    <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Input Section -->
+    <div class="bg-gray-800 p-6 rounded-lg shadow-md">
+        <form id="query-form" method="post" action="{% url 'process_query' %}">
+            {% csrf_token %}
+            <div class="mb-4">
+                <label for="query" class="block text-lg font-medium text-gray-700">Enter Your Query</label>
+                <textarea id="query" name="query" rows="4" class="w-full mt-2 p-3 border border-gray-700 rounded-md bg-gray-900 text-white" placeholder="Type your question here..." required></textarea>
+            </div>
+
+            <div class="mb-4">
+                <label for="ai_tool" class="block text-lg font-medium text-gray-700">Select AI Tool</label>
+                <select id="ai_tool" name="ai_tool" class="w-full mt-2 p-3 border border-gray-700 rounded-md bg-gray-900 text-white">
+                    <option value="ollama">Ollama</option>
+                    <option value="groq">Groq</option>
+                </select>
+            </div>
+
+            <div class="text-center">
+                <button type="submit" class="bg-green-500 text-white px-6 py-2 rounded-md hover:bg-green-600">Submit</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Chat History Section -->
+    <div id="chat-history" class="mt-6 bg-gray-900 p-6 rounded-lg shadow-md">
+        <h2 class="text-lg font-bold text-white mb-4">Chat History</h2>
+        <div id="chatBox" class="flex flex-col gap-4">
+            <!-- Chat messages will be dynamically loaded here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<script>
+    const uploadButton = document.getElementById('upload-button');
+    const uploadModal = document.getElementById('upload-modal');
+    const closeModal = document.getElementById('close-modal');
+    const queryForm = document.getElementById('query-form');
+    const chatBox = document.getElementById('chatBox');
+
+    uploadButton.addEventListener('click', () => {
+        uploadModal.classList.remove('hidden');
+    });
+
+    closeModal.addEventListener('click', () => {
+        uploadModal.classList.add('hidden');
+    });
+
+    queryForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const query = document.getElementById('query').value.trim();
+        const aiTool = document.getElementById('ai_tool').value;
+
+        if (!query) return;
+
+        // Add user query to chat history
+        const userMessage = document.createElement('div');
+        userMessage.className = 'msg user fade-in';
+        userMessage.innerHTML = `<div class="message-content bg-blue-500 text-white">${query}</div>`;
+        chatBox.appendChild(userMessage);
+
+        // Show typing indicator
+        const typingIndicator = document.createElement('div');
+        typingIndicator.className = 'msg bot fade-in';
+        typingIndicator.innerHTML = `<div class="message-content bg-gray-700 text-gray-300">Typing...</div>`;
+        chatBox.appendChild(typingIndicator);
+
+        try {
+            const response = await fetch("{% url 'process_query' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ query, ai_tool: aiTool })
+            });
+
+            const data = await response.json();
+            typingIndicator.remove();
+
+            const botMessage = document.createElement('div');
+            botMessage.className = 'msg bot fade-in';
+            botMessage.innerHTML = `<div class="message-content bg-gray-700 text-gray-300">${data.response}</div>`;
+            chatBox.appendChild(botMessage);
+        } catch (error) {
+            console.error('Error fetching bot response:', error);
+            typingIndicator.remove();
+            const errorMessage = document.createElement('div');
+            errorMessage.className = 'msg bot fade-in';
+            errorMessage.innerHTML = `<div class="message-content bg-red-500 text-white">Error: Unable to fetch response. Please try again later.</div>`;
+            chatBox.appendChild(errorMessage);
+        }
+    });
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
