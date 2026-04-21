@@ -1,37 +1,40 @@
-{% extends "base.html" %}
+{% extends "chatbot_base.html" %}
 
 {% block title %}Chat{% endblock %}
 
-{% block extra_css %}
+{% block extra_css %}{% endblock %}
+
+{% block content %}
+
+<div class="chat-wrapper flex flex-col h-full gap-0">
+    <div id="chatBox" class="flex-1 overflow-y-auto flex flex-col gap-4 p-6 pb-28 bg-gradient-to-b from-slate-950 to-slate-900">
+        <!-- Messages will be loaded here -->
+    </div>
+</div>
+
+<div class="input-area fixed bottom-0 right-0 left-72 bg-gradient-to-b from-slate-950/95 to-slate-900/98 border-t border-slate-700 p-4 z-50 backdrop-blur-md shadow-2xl">
+    <div class="message-input-wrapper flex gap-3 items-end max-w-full">
+        <div class="textarea-wrapper flex-1 flex flex-col gap-1.5">
+            <textarea id="message" class="text-message-input w-full min-h-11 max-h-32 p-3 border-2 border-slate-700 rounded-lg bg-slate-900 text-indigo-100 font-sans text-sm leading-relaxed resize-none transition-all duration-200 outline-none placeholder-slate-500 focus:border-indigo-500 focus:bg-slate-800 focus:shadow-lg focus:shadow-indigo-500/10" rows="1" placeholder="Type your message here..."></textarea>
+        </div>
+        
+        <div class="input-controls flex items-center gap-2">
+            <select id="mode" class="px-3.5 py-2.5 border-2 border-slate-700 rounded-lg bg-slate-900 text-slate-300 font-sans text-sm font-medium outline-none cursor-pointer transition-all duration-200 appearance-none hover:border-indigo-500 hover:bg-slate-800/50 focus:border-indigo-500 focus:shadow-lg focus:shadow-indigo-500/10" style="background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23cbd5e0' d='M1 1l5 5 5-5'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 10px center; background-size: 12px; padding-right: 28px;">
+                <option value="simple">Local (Ollama)</option>
+                <option value="api">API (Live)</option>
+                <option value="openai">OpenAI</option>
+                <option value="gemini">Gemini</option>
+                <option value="groq">Groq</option>
+            </select>
+            <button id="send-button" class="send-button h-11 px-7 bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-200 flex items-center justify-center gap-2 whitespace-nowrap flex-shrink-0 hover:translate-y-[-2px] hover:shadow-lg hover:shadow-indigo-500/40 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fas fa-paper-plane"></i>
+                Send
+            </button>
+        </div>
+    </div>
+</div>
+
 <style>
-    /* Chat Container */
-    .chat-wrapper {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        gap: 0;
-    }
-
-    /* Chat Messages Area */
-    #chatBox {
-        flex: 1;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        padding: 24px;
-        padding-bottom: 100px;
-        background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
-    }
-
-    /* Message Styles */
-    .msg {
-        display: flex;
-        align-items: flex-end;
-        gap: 8px;
-        animation: slideIn 0.3s ease-out;
-    }
-
     @keyframes slideIn {
         from {
             opacity: 0;
@@ -43,67 +46,8 @@
         }
     }
 
-    .message-content {
-        max-width: 60%;
-        padding: 14px 18px;
-        border-radius: 16px;
-        word-wrap: break-word;
-        word-break: break-word;
-        line-height: 1.5;
-        font-size: 15px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    }
-
-    /* User Message */
-    .user {
-        justify-content: flex-end;
-    }
-
-    .user .message-content {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-bottom-right-radius: 6px;
-    }
-
-    /* Bot Message */
-    .bot {
-        justify-content: flex-start;
-    }
-
-    .bot .message-content {
-        background: #1e293b;
-        color: #e0e7ff;
-        border-bottom-left-radius: 6px;
-        border: 1px solid #2d3748;
-    }
-
-    /* Typing Indicator */
-    .typing-indicator {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 14px 18px;
-        background: #1e293b;
-        border-radius: 16px;
-        border-bottom-left-radius: 6px;
-        border: 1px solid #2d3748;
-        width: fit-content;
-    }
-
-    .typing-dot {
-        width: 8px;
-        height: 8px;
-        background: #667eea;
-        border-radius: 50%;
-        animation: typingAnimation 1.4s infinite;
-    }
-
-    .typing-dot:nth-child(2) {
-        animation-delay: 0.2s;
-    }
-
-    .typing-dot:nth-child(3) {
-        animation-delay: 0.4s;
+    .msg {
+        animation: slideIn 0.3s ease-out;
     }
 
     @keyframes typingAnimation {
@@ -117,59 +61,16 @@
         }
     }
 
-    /* Input Area - Fixed at Bottom */
-    .input-area {
-        position: fixed;
-        bottom: 0;
-        right: 0;
-        left: 280px;
-        background: linear-gradient(180deg, rgba(15, 15, 30, 0.95) 0%, rgba(26, 26, 46, 0.98) 100%);
-        border-top: 1px solid #2d3748;
-        padding: 16px 20px;
-        z-index: 100;
-        backdrop-filter: blur(10px);
-        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+    .typing-dot {
+        animation: typingAnimation 1.4s infinite;
     }
 
-    .message-input-wrapper {
-        display: flex;
-        gap: 12px;
-        align-items: flex-end;
-        max-width: 100%;
+    .typing-dot:nth-child(2) {
+        animation-delay: 0.2s;
     }
 
-    .textarea-wrapper {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .text-message-input {
-        width: 100%;
-        min-height: 44px;
-        max-height: 120px;
-        padding: 12px 16px;
-        border: 1.5px solid #2d3748;
-        border-radius: 12px;
-        background: #0f1419;
-        color: #e0e7ff;
-        font-family: 'Inter', sans-serif;
-        font-size: 14px;
-        line-height: 1.5;
-        resize: none;
-        transition: all 0.2s ease;
-        outline: none;
-    }
-
-    .text-message-input::placeholder {
-        color: #718096;
-    }
-
-    .text-message-input:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        background: #1a1f3a;
+    .typing-dot:nth-child(3) {
+        animation-delay: 0.4s;
     }
 
     .text-message-input::-webkit-scrollbar {
@@ -184,174 +85,7 @@
     .text-message-input::-webkit-scrollbar-track {
         background: transparent;
     }
-
-    .input-controls {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .input-controls select {
-        padding: 10px 14px;
-        border: 1.5px solid #2d3748;
-        border-radius: 8px;
-        background: #0f1419;
-        color: #cbd5e0;
-        font-family: 'Inter', sans-serif;
-        font-size: 13px;
-        font-weight: 500;
-        outline: none;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        appearance: none;
-        padding-right: 28px;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23cbd5e0' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 10px center;
-        background-size: 12px;
-    }
-
-    .input-controls select:hover {
-        border-color: #667eea;
-        background-color: rgba(102, 126, 234, 0.05);
-    }
-
-    .input-controls select:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-    }
-
-    .input-controls select option {
-        background: #1a1f3a;
-        color: #e0e7ff;
-    }
-
-    .send-button {
-        height: 44px;
-        padding: 0 28px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border: none;
-        border-radius: 8px;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        white-space: nowrap;
-        flex-shrink: 0;
-    }
-
-    .send-button:hover:not(:disabled) {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
-    }
-
-    .send-button:active:not(:disabled) {
-        transform: translateY(0);
-    }
-
-    .send-button:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-        .input-area {
-            left: 0;
-            bottom: 0;
-        }
-
-        #chatBox {
-            padding-bottom: 140px;
-        }
-
-        .message-content {
-            max-width: 85%;
-        }
-
-        .send-button {
-            padding: 0 20px;
-            font-size: 13px;
-        }
-
-        .input-controls select {
-            padding: 8px 10px;
-            font-size: 12px;
-        }
-    }
-
-    @media (max-width: 480px) {
-        #chatBox {
-            padding: 16px;
-            padding-bottom: 160px;
-            gap: 12px;
-        }
-
-        .message-content {
-            max-width: 90%;
-            padding: 12px 14px;
-            font-size: 14px;
-        }
-
-        .input-area {
-            padding: 12px 16px;
-        }
-
-        .message-input-wrapper {
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .input-controls {
-            width: 100%;
-            gap: 8px;
-        }
-
-        .input-controls select {
-            flex: 1;
-        }
-
-        .send-button {
-            width: 100%;
-        }
-    }
 </style>
-{% endblock %}
-
-{% block content %}
-
-<div class="chat-wrapper">
-    <div id="chatBox">
-        <!-- Messages will be loaded here -->
-    </div>
-</div>
-
-<div class="input-area">
-    <div class="message-input-wrapper">
-        <div class="textarea-wrapper">
-            <textarea id="message" class="text-message-input" rows="1" placeholder="Type your message here..."></textarea>
-        </div>
-        
-        <div class="input-controls">
-            <select id="mode">
-                <option value="simple">Local (Ollama)</option>
-                <option value="api">API (Live)</option>
-                <option value="openai">OpenAI</option>
-                <option value="gemini">Gemini</option>
-                <option value="groq">Groq</option>
-            </select>
-            <button id="send-button" class="send-button">
-                <i class="fas fa-paper-plane"></i>
-                Send
-            </button>
-        </div>
-    </div>
-</div>
 
 <script>
     let currentChatId = null;
@@ -417,9 +151,9 @@
 
             if (!res.ok) {
                 box.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; color: #ef4444; gap: 12px;">
-                        <i class="fas fa-exclamation-circle" style="font-size: 48px;"></i>
-                        <p style="margin: 0;">Failed to load chat</p>
+                    <div class="flex flex-col items-center justify-center h-48 text-red-500 gap-3">
+                        <i class="fas fa-exclamation-circle text-5xl"></i>
+                        <p class="m-0">Failed to load chat</p>
                     </div>
                 `;
                 return;
@@ -434,9 +168,9 @@
                 });
             } else {
                 box.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; color: #718096; gap: 12px;">
-                        <i class="fas fa-comments" style="font-size: 48px; opacity: 0.3;"></i>
-                        <p style="margin: 0;">No messages yet. Start the conversation!</p>
+                    <div class="flex flex-col items-center justify-center h-48 text-slate-500 gap-3">
+                        <i class="fas fa-comments text-5xl opacity-30"></i>
+                        <p class="m-0">No messages yet. Start the conversation!</p>
                     </div>
                 `;
             }
@@ -445,9 +179,9 @@
         } catch (error) {
             console.error('Error loading chat:', error);
             box.innerHTML = `
-                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; color: #ef4444; gap: 12px;">
-                    <i class="fas fa-exclamation-circle" style="font-size: 48px;"></i>
-                    <p style="margin: 0;">Error loading chat</p>
+                <div class="flex flex-col items-center justify-center h-48 text-red-500 gap-3">
+                    <i class="fas fa-exclamation-circle text-5xl"></i>
+                    <p class="m-0">Error loading chat</p>
                 </div>
             `;
         }
@@ -523,10 +257,18 @@
         if (emptyState) emptyState.remove();
 
         const msgDiv = document.createElement("div");
-        msgDiv.className = `msg ${sender}`;
+        if (sender === "user") {
+            msgDiv.className = "msg flex items-end gap-2 justify-end";
+        } else {
+            msgDiv.className = "msg flex items-end gap-2 justify-start";
+        }
 
         const contentDiv = document.createElement("div");
-        contentDiv.className = "message-content";
+        if (sender === "user") {
+            contentDiv.className = "message-content max-w-sm bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-2xl rounded-br-md py-2 px-3 shadow-md break-words";
+        } else {
+            contentDiv.className = "message-content max-w-sm bg-slate-800 text-indigo-100 rounded-2xl rounded-bl-md py-2 px-3 border border-slate-700 shadow-md break-words";
+        }
         contentDiv.textContent = text;
 
         msgDiv.appendChild(contentDiv);
@@ -541,15 +283,15 @@
         if (!box) return null;
 
         const msgDiv = document.createElement("div");
-        msgDiv.className = "msg bot";
+        msgDiv.className = "msg flex items-end gap-2 justify-start";
         msgDiv.id = "typing-indicator";
 
         const contentDiv = document.createElement("div");
-        contentDiv.className = "typing-indicator";
+        contentDiv.className = "typing-indicator flex items-center gap-1.5 bg-slate-800 text-indigo-100 rounded-2xl rounded-bl-md py-2 px-3 border border-slate-700 w-fit shadow-md";
         contentDiv.innerHTML = `
-            <div class="typing-dot"></div>
-            <div class="typing-dot"></div>
-            <div class="typing-dot"></div>
+            <div class="typing-dot w-2 h-2 bg-indigo-500 rounded-full"></div>
+            <div class="typing-dot w-2 h-2 bg-indigo-500 rounded-full"></div>
+            <div class="typing-dot w-2 h-2 bg-indigo-500 rounded-full"></div>
         `;
 
         msgDiv.appendChild(contentDiv);

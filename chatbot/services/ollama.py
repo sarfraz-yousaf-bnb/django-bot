@@ -1,7 +1,7 @@
 from ..prompts import SYSTEM_PROMPT_SIMPLE, SYSTEM_PROMPT_API
 import requests
 
-def generate_response_local(prompt, timeout=60):
+def generate_response_local(prompt, timeout=1660):
     """
     Generate a response using the local Ollama server.
 

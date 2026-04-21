@@ -1,0 +1,770 @@
+{% extends "chatbot_base.html" %}
+
+{% block title %}RAG Chat - Document AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-popup {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(8px);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .rag-history-label {
+        padding: 12px 16px;
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .rag-chat-item {
+        padding: 12px 16px;
+        color: #94a3b8;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: justify-between;
+        gap: 8px;
+        border-left: 4px solid transparent;
+        position: relative;
+    }
+    
+    .rag-chat-item:hover {
+        background: #1e293b;
+        color: #e2e8f0;
+    }
+    
+    .rag-chat-item.active {
+        color: #818cf8;
+        background: rgba(99, 102, 241, 0.1);
+        border-left-color: #6366f1;
+    }
+    
+    .rag-chat-item-text {
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 14px;
+    }
+    
+    .rag-delete-chat-btn {
+        background: transparent;
+        border: none;
+        color: #64748b;
+        font-size: 16px;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 4px;
+        transition: all 0.2s;
+        opacity: 0;
+    }
+    
+    .rag-chat-item:hover .rag-delete-chat-btn {
+        opacity: 1;
+    }
+    
+    .rag-delete-chat-btn:hover {
+        background: rgba(239, 68, 68, 0.2);
+        color: #ef4444;
+    }
+    
+    .upload-popup.active {
+        display: flex;
+    }
+    
+    .upload-box {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        border: 2px dashed #6366f1;
+        border-radius: 20px;
+        padding: 40px;
+        max-width: 500px;
+        width: 90%;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+    
+    .upload-box:hover {
+        border-color: #8b5cf6;
+        box-shadow: 0 0 30px rgba(99, 102, 241, 0.3);
+    }
+    
+    .upload-box.dragover {
+        border-color: #10b981;
+        background: linear-gradient(135deg, #1e3a29 0%, #0f2922 100%);
+    }
+    
+    .file-input {
+        display: none;
+    }
+    
+    .upload-btn {
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        border: none;
+        padding: 12px 32px;
+        border-radius: 12px;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 20px;
+    }
+    
+    .upload-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+    }
+    
+    .close-popup {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .close-popup:hover {
+        background: rgba(239, 68, 68, 0.3);
+    }
+    
+    .rag-badge {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        color: white;
+    }
+    
+    .document-info {
+        background: rgba(99, 102, 241, 0.1);
+        border: 1px solid rgba(99, 102, 241, 0.3);
+        border-radius: 12px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+    }
+    
+    .model-select {
+        background: #1e293b;
+        border: 2px solid #334155;
+        border-radius: 8px;
+        padding: 8px 12px;
+        color: white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .model-select:focus {
+        border-color: #6366f1;
+        outline: none;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: scale(0.9); }
+        to { opacity: 1; transform: scale(1); }
+    }
+    
+    .upload-popup.active .upload-box {
+        animation: fadeIn 0.3s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-wrapper flex flex-col h-full gap-0">
+    <!-- Document Info Banner -->
+    <div id="document-banner" class="hidden document-info mx-6 mt-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-file-alt text-indigo-400 text-xl"></i>
+                <div>
+                    <p class="text-sm font-semibold text-indigo-100" id="doc-filename">Document Name</p>
+                    <p class="text-xs text-slate-400" id="doc-type">File Type</p>
+                </div>
+            </div>
+            <span class="rag-badge">RAG Enabled</span>
+        </div>
+    </div>
+    
+    <div id="chatBox" class="flex-1 overflow-y-auto flex flex-col gap-4 p-6 pb-28 bg-gradient-to-b from-slate-950 to-slate-900">
+        <!-- Messages will be loaded here -->
+    </div>
+</div>
+
+<div class="input-area fixed bottom-0 right-0 left-72 bg-gradient-to-b from-slate-950/95 to-slate-900/98 border-t border-slate-700 p-4 z-50 backdrop-blur-md shadow-2xl">
+    <div class="message-input-wrapper flex gap-3 items-end max-w-full">
+        <div class="textarea-wrapper flex-1 flex flex-col gap-1.5">
+            <textarea id="message" class="text-message-input w-full min-h-11 max-h-32 p-3 border-2 border-slate-700 rounded-lg bg-slate-900 text-indigo-100 font-sans text-sm leading-relaxed resize-none transition-all duration-200 outline-none placeholder-slate-500 focus:border-indigo-500 focus:bg-slate-800 focus:shadow-lg focus:shadow-indigo-500/10" rows="1" placeholder="Ask about your document..."></textarea>
+        </div>
+        
+        <div class="input-controls flex items-center gap-2">
+            <button id="upload-btn" class="h-11 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-200 flex items-center justify-center gap-2 hover:translate-y-[-2px] hover:shadow-lg hover:shadow-emerald-500/30" title="Upload Document">
+                <i class="fas fa-upload"></i>
+            </button>
+            <select id="rag-mode" class="px-3.5 py-2.5 border-2 border-slate-700 rounded-lg bg-slate-900 text-slate-300 font-sans text-sm font-medium outline-none cursor-pointer transition-all duration-200 appearance-none hover:border-indigo-500 hover:bg-slate-800/50 focus:border-indigo-500 focus:shadow-lg focus:shadow-indigo-500/10" style="background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23cbd5e0' d='M1 1l5 5 5-5'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 10px center; background-size: 12px; padding-right: 28px;">
+                <option value="ollama">Ollama (Local)</option>
+                <option value="groq">Groq API</option>
+            </select>
+            <button id="send-button" class="send-button h-11 px-7 bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-200 flex items-center justify-center gap-2 whitespace-nowrap flex-shrink-0 hover:translate-y-[-2px] hover:shadow-lg hover:shadow-indigo-500/40 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fas fa-paper-plane"></i>
+                Send
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Popup -->
+<div class="upload-popup" id="upload-popup">
+    <button class="close-popup" id="close-popup">
+        <i class="fas fa-times"></i>
+    </button>
+    <div class="upload-box" id="upload-box">
+        <div class="mb-6">
+            <i class="fas fa-cloud-upload-alt text-6xl text-indigo-400 mb-4"></i>
+            <h3 class="text-2xl font-bold text-indigo-100 mb-2">Upload Documents</h3>
+            <p class="text-slate-400">Upload one or more documents to chat with using RAG</p>
+        </div>
+        
+        <div class="border-2 border-dashed border-slate-600 rounded-xl p-8 mb-6 hover:border-indigo-500 transition-all duration-300" id="drop-zone">
+            <i class="fas fa-file-import text-4xl text-slate-500 mb-4"></i>
+            <p class="text-slate-400 mb-2">Drag and drop your files here</p>
+            <p class="text-slate-500 text-sm">or</p>
+            <input type="file" id="file-input" class="file-input" accept=".txt,.md,.pdf,.doc,.docx" multiple>
+            <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+                <i class="fas fa-folder-open mr-2"></i>Browse Files
+            </button>
+        </div>
+        
+        <p class="text-slate-500 text-xs">Supported formats: TXT, MD, PDF, DOC, DOCX</p>
+    </div>
+</div>
+
+<style>
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .msg {
+        animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes typingAnimation {
+        0%, 60%, 100% {
+            opacity: 0.4;
+            transform: translateY(0);
+        }
+        30% {
+            opacity: 1;
+            transform: translateY(-8px);
+        }
+    }
+
+    .typing-dot {
+        animation: typingAnimation 1.4s infinite;
+    }
+
+    .typing-dot:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .typing-dot:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+
+    .text-message-input::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .text-message-input::-webkit-scrollbar-thumb {
+        background: #4a5568;
+        border-radius: 2px;
+    }
+
+    .text-message-input::-webkit-scrollbar-track {
+        background: transparent;
+    }
+</style>
+
+{% block chat_history %}
+<div class="rag-history-label">RAG Chats</div>
+<div id="rag-chat-list">
+    <!-- RAG chat history items will be loaded here -->
+</div>
+{% endblock %}
+
+<script>
+    let currentRAGChatId = null;
+    let isLoading = false;
+    let currentDocument = null;
+    let abortController = null;
+
+    // ======== INITIALIZATION ========
+    document.addEventListener('DOMContentLoaded', function() {
+        const pathParts = window.location.pathname.split('/');
+        if (pathParts[1] === 'rag' && pathParts[2]) {
+            const parsed = parseInt(pathParts[2]);
+            if (!isNaN(parsed)) {
+                currentRAGChatId = parsed;
+                loadRAGChatMessages(currentRAGChatId);
+            }
+        }
+
+        const textarea = document.getElementById("message");
+        if (textarea) {
+            textarea.addEventListener('input', autoResize);
+            textarea.addEventListener('keydown', handleKeyPress);
+        }
+
+        const sendBtn = document.getElementById("send-button");
+        if (sendBtn) {
+            sendBtn.addEventListener('click', sendRAGMessage);
+        }
+
+        // Upload popup handlers
+        const uploadBtn = document.getElementById('upload-btn');
+        const uploadPopup = document.getElementById('upload-popup');
+        const closePopup = document.getElementById('close-popup');
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+
+        uploadBtn.addEventListener('click', () => uploadPopup.classList.add('active'));
+        closePopup.addEventListener('click', () => uploadPopup.classList.remove('active'));
+        
+        // File input change
+        fileInput.addEventListener('change', handleFileUpload);
+        
+        // Drag and drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                uploadMultipleFiles(files);
+            }
+        });
+
+        // Warn before leaving while request is in progress
+        window.addEventListener('beforeunload', (e) => {
+            if (isLoading) {
+                // Cancel any ongoing request
+                if (abortController) {
+                    abortController.abort();
+                }
+                e.preventDefault();
+                e.returnValue = '';
+                return '';
+            }
+        });
+    });
+
+    // ======== AUTO-RESIZE TEXTAREA ========
+    function autoResize() {
+        const textarea = document.getElementById("message");
+        if (!textarea) return;
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+    }
+
+    // ======== KEYBOARD HANDLER ========
+    function handleKeyPress(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendRAGMessage();
+        }
+    }
+
+    // ======== FILE UPLOAD ========
+    function handleFileUpload(e) {
+        const files = e.target.files;
+        if (files.length > 0) {
+            uploadMultipleFiles(files);
+        }
+    }
+
+    async function uploadMultipleFiles(files) {
+        isLoading = true;
+        const uploadPromises = [];
+        
+        for (let i = 0; i < files.length; i++) {
+            uploadPromises.push(uploadFile(files[i], i === 0));
+        }
+        
+        try {
+            const results = await Promise.all(uploadPromises);
+            
+            // If multiple files were uploaded, navigate to the first one
+            if (results.length > 0 && results[0].chatId) {
+                window.location.href = `/rag/${results[0].chatId}/`;
+            }
+        } catch (error) {
+            console.error('Error uploading files:', error);
+            alert('Error uploading one or more files');
+        } finally {
+            isLoading = false;
+        }
+    }
+
+    async function uploadFile(file, isFirst = false) {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch('/api/rag/upload/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to upload file');
+            }
+
+            const data = await response.json();
+            
+            if (isFirst) {
+                currentDocument = data;
+                currentRAGChatId = data.chat_id;
+                
+                // Update UI
+                document.getElementById('document-banner').classList.remove('hidden');
+                document.getElementById('doc-filename').textContent = data.filename;
+                document.getElementById('doc-type').textContent = data.file_type || 'Unknown';
+                
+                // Close popup
+                document.getElementById('upload-popup').classList.remove('active');
+            }
+            
+            return data;
+            
+        } catch (error) {
+            console.error('Error uploading file:', error);
+            throw error;
+        }
+    }
+
+    // ======== LOAD RAG CHAT MESSAGES ========
+    async function loadRAGChatMessages(chatId) {
+        const box = document.getElementById("chatBox");
+        if (!box) return;
+
+        try {
+            const res = await fetch(`/api/rag/chats/${chatId}/`);
+
+            if (!res.ok) {
+                box.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-48 text-red-500 gap-3">
+                        <i class="fas fa-exclamation-circle text-5xl"></i>
+                        <p class="m-0">Failed to load chat</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const data = await res.json();
+            box.innerHTML = "";
+
+            // Show document info
+            if (data.document) {
+                document.getElementById('document-banner').classList.remove('hidden');
+                document.getElementById('doc-filename').textContent = data.document.filename;
+                document.getElementById('doc-type').textContent = data.document.file_type || 'Unknown';
+                currentDocument = data.document;
+            }
+
+            if (data.messages && data.messages.length > 0) {
+                data.messages.forEach(m => {
+                    addRAGMessage(m.sender, m.content);
+                });
+            } else {
+                box.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-48 text-slate-500 gap-3">
+                        <i class="fas fa-file-alt text-5xl opacity-30"></i>
+                        <p class="m-0">Upload a document and start asking questions!</p>
+                    </div>
+                `;
+            }
+
+            scrollToBottom();
+        } catch (error) {
+            console.error('Error loading RAG chat:', error);
+            box.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-48 text-red-500 gap-3">
+                    <i class="fas fa-exclamation-circle text-5xl"></i>
+                    <p class="m-0">Error loading chat</p>
+                </div>
+            `;
+        }
+    }
+
+    // ======== SEND RAG MESSAGE ========
+    async function sendRAGMessage() {
+        if (isLoading || !currentRAGChatId) {
+            if (!currentRAGChatId) {
+                alert('Please upload a document first');
+            }
+            return;
+        }
+
+        const textarea = document.getElementById("message");
+        if (!textarea) return;
+
+        const text = textarea.value.trim();
+        if (!text) return;
+
+        // Add user message immediately
+        addRAGMessage("user", text);
+
+        // Clear input
+        textarea.value = "";
+        autoResize();
+
+        // Show typing indicator
+        const typingIndicator = addTypingIndicator();
+
+        isLoading = true;
+        abortController = new AbortController();
+        const sendBtn = document.getElementById("send-button");
+        if (sendBtn) sendBtn.disabled = true;
+
+        const mode = document.getElementById("rag-mode").value;
+
+        try {
+            const res = await fetch(`/api/rag/chats/${currentRAGChatId}/send/`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: text, mode: mode }),
+                signal: abortController.signal
+            });
+
+            removeTypingIndicator(typingIndicator);
+
+            if (!res.ok) {
+                addRAGMessage("bot", "❌ Error: Server returned an error. Please try again.");
+                scrollToBottom();
+                return;
+            }
+
+            const data = await res.json();
+            addRAGMessage("bot", data.reply || "Sorry, I couldn't generate a response. Please try again.");
+            scrollToBottom();
+
+        } catch (error) {
+            removeTypingIndicator(typingIndicator);
+            if (error.name === 'AbortError') {
+                console.log('Request cancelled by user');
+                addRAGMessage("bot", "⚠️ Request was cancelled. Please try again.");
+                scrollToBottom();
+            } else {
+                console.error('Error sending RAG message:', error);
+                addRAGMessage("bot", "❌ Error: Could not connect to the server. Please check your connection.");
+                scrollToBottom();
+            }
+        } finally {
+            isLoading = false;
+            abortController = null;
+            if (sendBtn) sendBtn.disabled = false;
+            textarea.focus();
+        }
+    }
+
+    // ======== ADD MESSAGE TO CHAT ========
+    function addRAGMessage(sender, text) {
+        const box = document.getElementById("chatBox");
+        if (!box) return;
+
+        const emptyState = box.querySelector('div[style]');
+        if (emptyState) emptyState.remove();
+
+        const msgDiv = document.createElement("div");
+        if (sender === "user") {
+            msgDiv.className = "msg flex items-end gap-2 justify-end";
+        } else {
+            msgDiv.className = "msg flex items-end gap-2 justify-start";
+        }
+
+        const contentDiv = document.createElement("div");
+        if (sender === "user") {
+            contentDiv.className = "message-content max-w-sm bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-2xl rounded-br-md py-2 px-3 shadow-md break-words";
+        } else {
+            contentDiv.className = "message-content max-w-sm bg-slate-800 text-indigo-100 rounded-2xl rounded-bl-md py-2 px-3 border border-slate-700 shadow-md break-words";
+        }
+        contentDiv.textContent = text;
+
+        msgDiv.appendChild(contentDiv);
+        box.appendChild(msgDiv);
+
+        scrollToBottom();
+    }
+
+    // ======== TYPING INDICATOR ========
+    function addTypingIndicator() {
+        const box = document.getElementById("chatBox");
+        if (!box) return null;
+
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg flex items-end gap-2 justify-start";
+        msgDiv.id = "typing-indicator";
+
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "typing-indicator flex items-center gap-1.5 bg-slate-800 text-indigo-100 rounded-2xl rounded-bl-md py-2 px-3 border border-slate-700 w-fit shadow-md";
+        contentDiv.innerHTML = `
+            <div class="typing-dot w-2 h-2 bg-emerald-500 rounded-full"></div>
+            <div class="typing-dot w-2 h-2 bg-emerald-500 rounded-full"></div>
+            <div class="typing-dot w-2 h-2 bg-emerald-500 rounded-full"></div>
+        `;
+
+        msgDiv.appendChild(contentDiv);
+        box.appendChild(msgDiv);
+        scrollToBottom();
+
+        return msgDiv;
+    }
+
+    function removeTypingIndicator(indicator) {
+        if (indicator && indicator.parentNode) {
+            indicator.remove();
+        }
+    }
+
+    // ======== SCROLL TO BOTTOM ========
+    function scrollToBottom() {
+        const box = document.getElementById("chatBox");
+        if (!box) return;
+        setTimeout(() => {
+            box.scrollTop = box.scrollHeight;
+        }, 100);
+    }
+
+    // ======== GET CSRF TOKEN ========
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // ======== LOAD RAG CHAT HISTORY ========
+    async function loadRAGChatHistory() {
+        try {
+            const response = await fetch('/api/rag/chats/');
+            const chats = await response.json();
+            const ragChatList = document.getElementById('rag-chat-list');
+            ragChatList.innerHTML = '';
+
+            if (chats.length === 0) {
+                ragChatList.innerHTML = '<div class="rag-history-label px-4 py-3 text-slate-500 text-xs">No RAG chats yet</div>';
+                return;
+            }
+
+            // Get current chat ID from URL to mark active item
+            const currentPath = window.location.pathname;
+            const pathParts = currentPath.split('/');
+            const currentChatId = (pathParts[1] === 'rag' && pathParts[2]) ? parseInt(pathParts[2]) : null;
+
+            chats.forEach(chat => {
+                const isActive = currentChatId === chat.id;
+                const chatItem = document.createElement('div');
+                if (isActive) {
+                    chatItem.className = 'rag-chat-item active';
+                } else {
+                    chatItem.className = 'rag-chat-item';
+                }
+                chatItem.innerHTML = `
+                    <div class="rag-chat-item-text" title="${chat.title}">${chat.title}</div>
+                    <button class="rag-delete-chat-btn" onclick="deleteRAGChat(event, ${chat.id})" title="Delete">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                chatItem.addEventListener('click', (e) => {
+                    if (!e.target.closest('.rag-delete-chat-btn')) {
+                        navigateToRAGChat(chat.id);
+                    }
+                });
+                ragChatList.appendChild(chatItem);
+            });
+
+        } catch (error) {
+            console.error('Error loading RAG chat history:', error);
+        }
+    }
+
+    // ======== NAVIGATE TO RAG CHAT ========
+    function navigateToRAGChat(chatId) {
+        const currentPath = window.location.pathname;
+        const targetPath = `/rag/${chatId}/`;
+
+        if (currentPath === targetPath) return;
+        window.location.href = targetPath;
+    }
+
+    // ======== DELETE RAG CHAT ========
+    async function deleteRAGChat(event, chatId) {
+        event.stopPropagation();
+        if (confirm('Are you sure you want to delete this RAG chat?')) {
+            try {
+                await fetch(`/api/rag/chats/${chatId}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                });
+
+                const currentPath = window.location.pathname;
+                if (currentPath === `/rag/${chatId}/`) {
+                    window.location.href = '/rag/';
+                } else {
+                    loadRAGChatHistory();
+                }
+            } catch (error) {
+                console.error('Error deleting RAG chat:', error);
+            }
+        }
+    }
+
+    // Load RAG chat history on page load
+    document.addEventListener('DOMContentLoaded', loadRAGChatHistory);
+</script>
+{% endblock %}

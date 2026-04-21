@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - AI Chatbot{% endblock %}
+
+{% block extra_css %}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-8 px-4">
+    <div class="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl shadow-xl p-8">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-indigo-100">My Profile</h1>
+            <a href="{% url 'edit_profile' %}" class="px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:from-indigo-600 hover:to-purple-700 transition-all duration-200 flex items-center gap-2">
+                <i class="fas fa-edit"></i>
+                Edit Profile
+            </a>
+        </div>
+
+        <!-- Profile Info -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Avatar -->
+            <div class="flex flex-col items-center space-y-4">
+                <div class="w-32 h-32 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center overflow-hidden">
+                    {% if profile.avatar %}
+                        <img src="{{ profile.avatar.url }}" alt="{{ user.username }}" class="w-full h-full object-cover">
+                    {% else %}
+                        <i class="fas fa-user text-4xl text-white"></i>
+                    {% endif %}
+                </div>
+                <div class="text-center">
+                    <p class="text-lg font-semibold text-indigo-100">{{ user.get_full_name|default:user.username }}</p>
+                    <p class="text-sm text-slate-400">@{{ user.username }}</p>
+                </div>
+            </div>
+
+            <!-- Details -->
+            <div class="md:col-span-2 space-y-6">
+                <!-- User Info -->
+                <div class="bg-slate-700/30 rounded-lg p-4 space-y-3">
+                    <h3 class="font-semibold text-indigo-100">Account Information</h3>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <p class="text-slate-400">Email</p>
+                            <p class="text-indigo-100 font-medium">{{ user.email }}</p>
+                        </div>
+                        <div>
+                            <p class="text-slate-400">Username</p>
+                            <p class="text-indigo-100 font-medium">{{ user.username }}</p>
+                        </div>
+                        <div>
+                            <p class="text-slate-400">Member Since</p>
+                            <p class="text-indigo-100 font-medium">{{ user.date_joined|date:"M d, Y" }}</p>
+                        </div>
+                        <div>
+                            <p class="text-slate-400">Last Active</p>
+                            <p class="text-indigo-100 font-medium">{{ user.last_login|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bio -->
+                <div class="bg-slate-700/30 rounded-lg p-4">
+                    <h3 class="font-semibold text-indigo-100 mb-3">Bio</h3>
+                    <p class="text-slate-300">{{ profile.bio|default:"No bio added yet" }}</p>
+                </div>
+
+                <!-- Account Stats -->
+                <div class="bg-slate-700/30 rounded-lg p-4">
+                    <h3 class="font-semibold text-indigo-100 mb-3">Account Status</h3>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-2 px-3 py-1 bg-green-500/20 text-green-300 rounded-full text-sm">
+                            <i class="fas fa-check-circle"></i>
+                            Email Verified
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="mt-8 pt-8 border-t border-slate-700 flex gap-4">
+            <a href="{% url 'edit_profile' %}" class="flex-1 py-3 px-4 bg-indigo-500/20 text-indigo-300 rounded-lg hover:bg-indigo-500/30 transition-all duration-200 flex items-center justify-center gap-2 font-medium">
+                <i class="fas fa-cog"></i>
+                Edit Settings
+            </a>
+            <form method="POST" action="{% url 'logout' %}" class="flex-1">
+                {% csrf_token %}
+                <button type="submit" class="w-full py-3 px-4 bg-red-500/20 text-red-300 rounded-lg hover:bg-red-500/30 transition-all duration-200 flex items-center justify-center gap-2 font-medium">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
